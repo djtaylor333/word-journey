@@ -32,7 +32,16 @@ class DailyChallengeRepository @Inject constructor(
         return try {
             val json = context.assets.open("daily_word_definitions.json").bufferedReader().use { it.readText() }
             val root = JSONObject(json)
-            buildMap { root.keys().forEach { key -> put(key, root.getString(key)) } }
+            buildMap {
+                root.keys().forEach { key -> put(key, root.getString(key)) }
+                val levelJson = context.assets.open("words.json").bufferedReader().use { it.readText() }
+                val sevenLetterWords = JSONObject(levelJson).getJSONArray("7")
+                for (index in 0 until sevenLetterWords.length()) {
+                    val entry = sevenLetterWords.getJSONObject(index)
+                    val definition = entry.optString("definition")
+                    if (definition.isNotBlank()) put(entry.getString("word").uppercase(), definition)
+                }
+            }
         } catch (e: Exception) {
             android.util.Log.e("DailyChallengeRepo", "Failed to load daily definitions", e)
             emptyMap()
@@ -69,7 +78,8 @@ class DailyChallengeRepository @Inject constructor(
             mapOf(
                 4 to buildWordList(root, "4", levelWords),
                 5 to buildWordList(root, "5", levelWords),
-                6 to buildWordList(root, "6", levelWords)
+                6 to buildWordList(root, "6", levelWords),
+                7 to buildWordList(root, "7", emptySet())
             )
         } catch (e: Exception) {
             android.util.Log.e("DailyChallengeRepo", "Failed to load daily word pool", e)

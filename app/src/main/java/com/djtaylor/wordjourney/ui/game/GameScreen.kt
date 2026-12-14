@@ -243,6 +243,7 @@ fun GameScreen(
             bonusLifeEarned = uiState.bonusLifeEarned,
             starsEarned = uiState.starsEarned,
             isDailyChallenge = uiState.isDailyChallenge,
+            showNextLevel = !viewModel.isChemistryFinalLevel(),
             bonusMessage = uiState.seasonalMilestoneMessage
                 ?: uiState.areaCompleteMessage
                 ?: uiState.streakRewardMessage,
@@ -313,7 +314,7 @@ fun GameScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Use 3 stars for an extra guess",
+                        "Use a life or 3 stars for an extra guess",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = Primary
@@ -327,8 +328,13 @@ fun GameScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = { viewModel.useStarsForExtraGuess() }) {
-                    Text("Use 3 ⭐")
+                Column {
+                    Button(onClick = { viewModel.useLifeForMoreGuesses() }, enabled = uiState.lives > 0) {
+                        Text("Use 1 life for 1 guess")
+                    }
+                    TextButton(onClick = { viewModel.useStarsForExtraGuess() }, enabled = uiState.dailyAvailableStars >= 3) {
+                        Text("Use 3 ⭐")
+                    }
                 }
             },
             dismissButton = {
@@ -434,7 +440,7 @@ private fun GameTopBar(
                     color = difficultyColor.copy(alpha = 0.2f)
                 ) {
                     Text(
-                        if (uiState.isDailyChallenge) "${uiState.difficulty.wordLength} Letters" else uiState.difficulty.displayName,
+                        if (uiState.isDailyChallenge) "${uiState.wordLength} Letters" else uiState.difficulty.displayName,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
                         color = difficultyColor,
                         fontSize = (14 * textScale).sp,

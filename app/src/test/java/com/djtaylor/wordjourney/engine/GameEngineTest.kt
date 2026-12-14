@@ -86,6 +86,13 @@ class GameEngineTest {
         engine(target = "HI") // 2 chars for REGULAR (needs 5)
     }
 
+    @Test
+    fun `variable length mode supports long words with six guesses`() {
+        val game = GameEngine(Difficulty.REGULAR, "RUTHERFORDIUM", allowVariableWordLength = true)
+        assertEquals(13, game.wordLength)
+        assertEquals(6, game.maxGuesses)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `lowercase target word throws`() {
         engine(target = "crane")

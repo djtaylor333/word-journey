@@ -13,12 +13,13 @@ object SeasonalWordPacks {
      * Falls back to wrapping if level > pack size.
      */
     fun getWord(seasonKey: String, level: Int): String {
+        if (seasonKey == "chemistry") return ChemistryElements.word(level)
         val pack = PACKS[seasonKey] ?: return "BLOOM"
         return pack[(level - 1) % pack.size]
     }
 
     /** Number of levels in a given season pack (always 100). */
-    fun packSize(seasonKey: String): Int = PACKS[seasonKey]?.size ?: 100
+    fun packSize(seasonKey: String): Int = if (seasonKey == "chemistry") ChemistryElements.size else PACKS[seasonKey]?.size ?: 100
 
     /** All season keys with available packs. */
     val availableSeasonKeys: Set<String> get() = PACKS.keys

@@ -71,12 +71,14 @@ class PlayerRepository @Inject constructor(
         dataStore.clearInProgressGame("daily_4")
         dataStore.clearInProgressGame("daily_5")
         dataStore.clearInProgressGame("daily_6")
+        dataStore.clearInProgressGame("daily_7")
         saveProgress(
             current.copy(
                 dailyChallengeLastDate = "",
                 dailyLastDate4 = "",
                 dailyLastDate5 = "",
-                dailyLastDate6 = ""
+                dailyLastDate6 = "",
+                dailyLastDate7 = ""
             )
         )
     }
@@ -100,12 +102,15 @@ class PlayerRepository @Inject constructor(
                 dailyStreak4 = 0,
                 dailyStreak5 = 0,
                 dailyStreak6 = 0,
+                dailyStreak7 = 0,
                 dailyBestStreak4 = 0,
                 dailyBestStreak5 = 0,
                 dailyBestStreak6 = 0,
+                dailyBestStreak7 = 0,
                 dailyWins4 = 0,
                 dailyWins5 = 0,
                 dailyWins6 = 0,
+                dailyWins7 = 0,
                 timerBestLevelsEasy = 0,
                 timerBestLevelsRegular = 0,
                 timerBestLevelsHard = 0,
@@ -169,6 +174,8 @@ class PlayerRepository @Inject constructor(
      * Flags like hasReceivedNewPlayerBonus are OR'd (true wins).
      */
     private fun mergeProgress(local: PlayerProgress, cloud: PlayerProgress): PlayerProgress {
+        fun streak(localDate: String, localValue: Int, cloudDate: String, cloudValue: Int): Int =
+            if (cloudDate > localDate) cloudValue else localValue
         return local.copy(
             coins                   = maxOf(local.coins, cloud.coins),
             diamonds                = maxOf(local.diamonds, cloud.diamonds),
@@ -185,6 +192,24 @@ class PlayerRepository @Inject constructor(
             totalCoinsEarned        = maxOf(local.totalCoinsEarned, cloud.totalCoinsEarned),
             loginBestStreak         = maxOf(local.loginBestStreak, cloud.loginBestStreak),
             dailyChallengeBestStreak = maxOf(local.dailyChallengeBestStreak, cloud.dailyChallengeBestStreak),
+            dailyChallengeStreak = streak(local.dailyChallengeLastDate, local.dailyChallengeStreak, cloud.dailyChallengeLastDate, cloud.dailyChallengeStreak),
+            dailyChallengeLastDate = maxOf(local.dailyChallengeLastDate, cloud.dailyChallengeLastDate),
+            dailyStreak4 = streak(local.dailyLastDate4, local.dailyStreak4, cloud.dailyLastDate4, cloud.dailyStreak4),
+            dailyStreak5 = streak(local.dailyLastDate5, local.dailyStreak5, cloud.dailyLastDate5, cloud.dailyStreak5),
+            dailyStreak6 = streak(local.dailyLastDate6, local.dailyStreak6, cloud.dailyLastDate6, cloud.dailyStreak6),
+            dailyStreak7 = streak(local.dailyLastDate7, local.dailyStreak7, cloud.dailyLastDate7, cloud.dailyStreak7),
+            dailyLastDate4 = maxOf(local.dailyLastDate4, cloud.dailyLastDate4),
+            dailyLastDate5 = maxOf(local.dailyLastDate5, cloud.dailyLastDate5),
+            dailyLastDate6 = maxOf(local.dailyLastDate6, cloud.dailyLastDate6),
+            dailyLastDate7 = maxOf(local.dailyLastDate7, cloud.dailyLastDate7),
+            dailyBestStreak4 = maxOf(local.dailyBestStreak4, cloud.dailyBestStreak4),
+            dailyBestStreak5 = maxOf(local.dailyBestStreak5, cloud.dailyBestStreak5),
+            dailyBestStreak6 = maxOf(local.dailyBestStreak6, cloud.dailyBestStreak6),
+            dailyBestStreak7 = maxOf(local.dailyBestStreak7, cloud.dailyBestStreak7),
+            dailyWins4 = maxOf(local.dailyWins4, cloud.dailyWins4),
+            dailyWins5 = maxOf(local.dailyWins5, cloud.dailyWins5),
+            dailyWins6 = maxOf(local.dailyWins6, cloud.dailyWins6),
+            dailyWins7 = maxOf(local.dailyWins7, cloud.dailyWins7),
             // Seasonal level progress
             seasonalEasterLevel       = maxOf(local.seasonalEasterLevel, cloud.seasonalEasterLevel),
             seasonalValentinesLevel   = maxOf(local.seasonalValentinesLevel, cloud.seasonalValentinesLevel),
@@ -192,6 +217,7 @@ class PlayerRepository @Inject constructor(
             seasonalHalloweenLevel    = maxOf(local.seasonalHalloweenLevel, cloud.seasonalHalloweenLevel),
             seasonalThanksgivingLevel = maxOf(local.seasonalThanksgivingLevel, cloud.seasonalThanksgivingLevel),
             seasonalChristmasLevel    = maxOf(local.seasonalChristmasLevel, cloud.seasonalChristmasLevel),
+            chemistryLevel            = maxOf(local.chemistryLevel, cloud.chemistryLevel),
             // Seasonal milestones
             seasonalMilestoneEaster       = maxOf(local.seasonalMilestoneEaster, cloud.seasonalMilestoneEaster),
             seasonalMilestoneValentines   = maxOf(local.seasonalMilestoneValentines, cloud.seasonalMilestoneValentines),

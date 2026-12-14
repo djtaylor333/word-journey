@@ -28,7 +28,7 @@ fun GameGrid(
 ) {
     val difficulty = uiState.difficulty
     val wordLen = uiState.wordLength
-    val tileSize: Dp = when (wordLen) {
+    val preferredTileSize: Dp = when (wordLen) {
         3    -> 72.dp
         4    -> 68.dp
         5    -> 58.dp
@@ -36,7 +36,7 @@ fun GameGrid(
         7    -> 44.dp
         else -> 44.dp
     }
-    val fontSize: Int = when (wordLen) {
+    val preferredFontSize: Int = when (wordLen) {
         3    -> 28
         4    -> 26
         5    -> 22
@@ -86,8 +86,12 @@ fun GameGrid(
         }
     }
 
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    val gap = if (wordLen > 7) 2.dp else 6.dp
+    val tileSize = minOf(preferredTileSize, (maxWidth - gap * (wordLen - 1) - 8.dp) / wordLen)
+    val fontSize = minOf(preferredFontSize, (tileSize.value * 0.55f / textScale).toInt().coerceAtLeast(8))
     Column(
-        modifier = modifier.then(
+        modifier = Modifier.fillMaxWidth().then(
             if (needsScroll) Modifier.verticalScroll(scrollState) else Modifier
         ),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -95,7 +99,7 @@ fun GameGrid(
     ) {
         // Completed guess rows
         uiState.guesses.forEachIndexed { rowIndex, row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEachIndexed { colIndex, (char, state) ->
                     AnimatedTile(
                         letter = char,
@@ -116,7 +120,7 @@ fun GameGrid(
             uiState.currentRow < uiState.maxGuesses) {
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(gap),
                 modifier = Modifier
                     // Attach requester so bringIntoView() scrolls to show this row
                     .bringIntoViewRequester(bringIntoViewRequester)
@@ -159,7 +163,7 @@ fun GameGrid(
         val emptyRows = (uiState.maxGuesses - filledRows).coerceAtLeast(0)
 
         repeat(emptyRows) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 repeat(wordLen) { col ->
                     AnimatedTile(
                         letter = null,
@@ -174,5 +178,6 @@ fun GameGrid(
                 }
             }
         }
+    }
     }
 }

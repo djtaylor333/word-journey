@@ -61,6 +61,10 @@ class PlayerDataStore @Inject constructor(
         val KEY_DAILY_WINS_4                   = intPreferencesKey("daily_wins_4")
         val KEY_DAILY_WINS_5                   = intPreferencesKey("daily_wins_5")
         val KEY_DAILY_WINS_6                   = intPreferencesKey("daily_wins_6")
+        val KEY_DAILY_STREAK_7                 = intPreferencesKey("daily_streak_7")
+        val KEY_DAILY_BEST_STREAK_7            = intPreferencesKey("daily_best_streak_7")
+        val KEY_DAILY_LAST_DATE_7              = stringPreferencesKey("daily_last_date_7")
+        val KEY_DAILY_WINS_7                   = intPreferencesKey("daily_wins_7")
         // Statistics
         val KEY_TOTAL_COINS_EARNED             = longPreferencesKey("total_coins_earned")
         val KEY_TOTAL_LEVELS_COMPLETED         = intPreferencesKey("total_levels_completed")
@@ -125,6 +129,9 @@ class PlayerDataStore @Inject constructor(
         val KEY_GAME_STATE_DAILY_4             = stringPreferencesKey("game_state_daily_4")
         val KEY_GAME_STATE_DAILY_5             = stringPreferencesKey("game_state_daily_5")
         val KEY_GAME_STATE_DAILY_6             = stringPreferencesKey("game_state_daily_6")
+        val KEY_GAME_STATE_DAILY_7             = stringPreferencesKey("game_state_daily_7")
+        val KEY_GAME_STATE_CHEMISTRY           = stringPreferencesKey("game_state_chemistry")
+        val KEY_CHEMISTRY_LEVEL                = intPreferencesKey("chemistry_level")
         // Seasonal level pack progress
         val KEY_SEASONAL_EASTER_LEVEL          = intPreferencesKey("seasonal_easter_level")
         val KEY_SEASONAL_VALENTINES_LEVEL      = intPreferencesKey("seasonal_valentines_level")
@@ -210,6 +217,11 @@ class PlayerDataStore @Inject constructor(
                 dailyWins4        = prefs[KEY_DAILY_WINS_4] ?: 0,
                 dailyWins5        = prefs[KEY_DAILY_WINS_5] ?: 0,
                 dailyWins6        = prefs[KEY_DAILY_WINS_6] ?: 0,
+                dailyStreak7      = prefs[KEY_DAILY_STREAK_7] ?: 0,
+                dailyBestStreak7  = prefs[KEY_DAILY_BEST_STREAK_7] ?: 0,
+                dailyLastDate7    = prefs[KEY_DAILY_LAST_DATE_7] ?: "",
+                dailyWins7        = prefs[KEY_DAILY_WINS_7] ?: 0,
+                chemistryLevel    = prefs[KEY_CHEMISTRY_LEVEL] ?: 1,
                 totalCoinsEarned  = prefs[KEY_TOTAL_COINS_EARNED] ?: 0L,
                 totalLevelsCompleted = prefs[KEY_TOTAL_LEVELS_COMPLETED] ?: 0,
                 totalGuesses      = prefs[KEY_TOTAL_GUESSES] ?: 0,
@@ -326,6 +338,11 @@ class PlayerDataStore @Inject constructor(
             prefs[KEY_DAILY_WINS_4]             = progress.dailyWins4
             prefs[KEY_DAILY_WINS_5]             = progress.dailyWins5
             prefs[KEY_DAILY_WINS_6]             = progress.dailyWins6
+            prefs[KEY_DAILY_STREAK_7]           = progress.dailyStreak7
+            prefs[KEY_DAILY_BEST_STREAK_7]      = progress.dailyBestStreak7
+            prefs[KEY_DAILY_LAST_DATE_7]        = progress.dailyLastDate7
+            prefs[KEY_DAILY_WINS_7]             = progress.dailyWins7
+            prefs[KEY_CHEMISTRY_LEVEL]          = progress.chemistryLevel
             prefs[KEY_TOTAL_COINS_EARNED]       = progress.totalCoinsEarned
             prefs[KEY_TOTAL_LEVELS_COMPLETED]   = progress.totalLevelsCompleted
             prefs[KEY_TOTAL_GUESSES]            = progress.totalGuesses
@@ -409,6 +426,7 @@ class PlayerDataStore @Inject constructor(
         difficultyKey == "daily_4"                -> KEY_GAME_STATE_DAILY_4
         difficultyKey == "daily_5"                -> KEY_GAME_STATE_DAILY_5
         difficultyKey == "daily_6"                -> KEY_GAME_STATE_DAILY_6
+        difficultyKey == "daily_7"                -> KEY_GAME_STATE_DAILY_7
         difficultyKey.startsWith("daily")         -> KEY_GAME_STATE_DAILY
         difficultyKey == "seasonal_easter"        -> KEY_GAME_STATE_SEASONAL_EASTER
         difficultyKey == "seasonal_valentines"    -> KEY_GAME_STATE_SEASONAL_VALENTINES
@@ -416,6 +434,7 @@ class PlayerDataStore @Inject constructor(
         difficultyKey == "seasonal_halloween"     -> KEY_GAME_STATE_SEASONAL_HALLOWEEN
         difficultyKey == "seasonal_thanksgiving"  -> KEY_GAME_STATE_SEASONAL_THANKSGIVING
         difficultyKey == "seasonal_christmas"     -> KEY_GAME_STATE_SEASONAL_CHRISTMAS
+        difficultyKey == "seasonal_chemistry"     -> KEY_GAME_STATE_CHEMISTRY
         difficultyKey == "vip"                     -> KEY_GAME_STATE_VIP
         else                                      -> KEY_GAME_STATE_HARD
     }

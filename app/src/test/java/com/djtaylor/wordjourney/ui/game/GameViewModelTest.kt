@@ -7,9 +7,11 @@ import com.djtaylor.wordjourney.billing.ActivityProvider
 import com.djtaylor.wordjourney.data.db.StarRatingDao
 import com.djtaylor.wordjourney.data.db.StarRatingEntity
 import com.djtaylor.wordjourney.data.repository.DailyChallengeRepository
+import com.djtaylor.wordjourney.data.repository.InboxRepository
 import com.djtaylor.wordjourney.data.repository.PlayerRepository
 import com.djtaylor.wordjourney.data.repository.WordRepository
 import com.djtaylor.wordjourney.domain.model.Difficulty
+import com.djtaylor.wordjourney.domain.model.ChemistryElements
 import com.djtaylor.wordjourney.domain.model.GameStatus
 import com.djtaylor.wordjourney.domain.model.PlayerProgress
 import com.djtaylor.wordjourney.domain.model.SavedGameState
@@ -181,7 +183,8 @@ class GameViewModelTest {
             starRatingDao = starRatingDao,
             dailyChallengeRepository = dailyChallengeRepository,
             achievementManager = mockk(relaxed = true),
-            activityProvider = mockk(relaxed = true)
+            activityProvider = mockk(relaxed = true),
+            inboxRepository = mockk(relaxed = true)
         )
     }
 
@@ -211,7 +214,8 @@ class GameViewModelTest {
         word: String? = "ABLE",
         progress: PlayerProgress = PlayerProgress(),
         savedGame: SavedGameState? = null,
-        wordValidator: Boolean = true
+        wordValidator: Boolean = true,
+        inbox: InboxRepository = mockk(relaxed = true)
     ): GameViewModel {
         progressFlow = MutableStateFlow(progress)
 
@@ -269,12 +273,49 @@ class GameViewModelTest {
             starRatingDao = starRatingDao,
             dailyChallengeRepository = dailyChallengeRepository,
             achievementManager = mockk(relaxed = true),
-            activityProvider = mockk(relaxed = true)
+            activityProvider = mockk(relaxed = true),
+            inboxRepository = inbox
         )
     }
 
     private suspend fun awaitInit(vm: GameViewModel) {
         testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `seven letter daily win preserves existing streaks`() = runTest {
+        val progress = PlayerProgress(dailyStreak4 = 3, dailyStreak5 = 4, dailyStreak6 = 5)
+        val vm = createViewModel(difficulty = "daily_7", word = "KITCHEN", progress = progress)
+        awaitInit(vm)
+        assertEquals(7, vm.uiState.first().wordLength)
+        assertEquals(6, vm.uiState.first().maxGuesses)
+        "KITCHEN".forEach(vm::onKeyPressed)
+        vm.onSubmit()
+        awaitInit(vm)
+        coVerify { dailyChallengeRepository.saveResult(7, "KITCHEN", 1, true, any(), any()) }
+        coVerify { playerRepository.saveProgress(match { it.dailyStreak4 == 3 && it.dailyStreak5 == 4 && it.dailyStreak6 == 5 && it.dailyWins7 == 1 }) }
+    }
+
+    @Test
+    fun `chemistry final win sends completion reward to inbox`() = runTest {
+        val inbox = mockk<InboxRepository>(relaxed = true)
+        val vm = createViewModel(
+            difficulty = "seasonal_chemistry",
+            level = 118,
+            progress = PlayerProgress(lives = 5, chemistryLevel = 118),
+            inbox = inbox
+        )
+        awaitInit(vm)
+        val word = ChemistryElements.word(118)
+        assertEquals(word.length, vm.uiState.first().wordLength)
+        assertTrue(vm.uiState.first().wordHasDefinition)
+        word.forEach(vm::onKeyPressed)
+        vm.onSubmit()
+        awaitInit(vm)
+        assertEquals(GameStatus.WON, vm.uiState.first().status)
+        assertEquals(ChemistryElements.symbol(word), vm.uiState.first().winDefinition)
+        coVerify(exactly = 1) { inbox.addChemistryCompletionReward() }
+        coVerify { playerRepository.saveProgress(match { it.chemistryLevel == 119 }) }
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -662,8 +703,7 @@ class GameViewModelTest {
 
         val state = vm.uiState.first()
         assertEquals(GameStatus.IN_PROGRESS, state.status)
-        // Easy difficulty grants 10 bonus guesses
-        assertEquals(18, state.maxGuesses) // 8 + 10
+        assertEquals(9, state.maxGuesses)
     }
 
     @Test
@@ -1136,7 +1176,7 @@ class GameViewModelTest {
 
         state = vm.uiState.first()
         assertEquals(GameStatus.IN_PROGRESS, state.status)
-        assertEquals(18, state.maxGuesses) // 8 + 10 bonus (EASY bonusAttemptsPerLife = 10)
+        assertEquals(9, state.maxGuesses)
 
         // Now win
         "ABLE".forEach { vm.onKeyPressed(it) }
@@ -1784,6 +1824,8 @@ class GameViewModelTest {
             awaitInit(vm)
         }
 
+        vm.declineDailyStarOffer()
+        awaitInit(vm)
         coVerify { playerRepository.saveProgress(match { it.totalDailyChallengesPlayed == 3 }) }
     }
 
@@ -1883,6 +1925,8 @@ class GameViewModelTest {
             awaitInit(vm)
         }
 
+        vm.declineDailyStarOffer()
+        awaitInit(vm)
         val state = vm.uiState.first()
         assertEquals(GameStatus.LOST, state.status)
         assertTrue(state.showDailyLossDialog)
@@ -1903,6 +1947,8 @@ class GameViewModelTest {
             awaitInit(vm)
         }
 
+        vm.declineDailyStarOffer()
+        awaitInit(vm)
         coVerify { playerRepository.saveProgress(match { it.dailyChallengeStreak == 0 }) }
     }
 
@@ -1919,13 +1965,15 @@ class GameViewModelTest {
             awaitInit(vm)
         }
 
+        vm.declineDailyStarOffer()
+        awaitInit(vm)
         coVerify { dailyChallengeRepository.saveResult(
             wordLength = 4, word = "QUIZ", guessCount = 8, won = false, stars = 0, dateStr = any()
         ) }
     }
 
     @Test
-    fun `daily challenge loss does not give extra guesses`() = runTest {
+    fun `daily challenge offers an extra guess before recording a loss`() = runTest {
         val progress = PlayerProgress(lives = 5)
         val vm = createViewModel(difficulty = "daily_4", word = "QUIZ", progress = progress)
         awaitInit(vm)
@@ -1939,9 +1987,12 @@ class GameViewModelTest {
         }
 
         val state = vm.uiState.first()
-        // Should show LOST, not WAITING_FOR_LIFE
-        assertEquals(GameStatus.LOST, state.status)
-        assertFalse(state.showNeedMoreGuessesDialog)
+        assertEquals(GameStatus.WAITING_FOR_LIFE, state.status)
+        assertTrue(state.showDailyStarOfferDialog)
+        vm.useLifeForMoreGuesses()
+        awaitInit(vm)
+        assertEquals(GameStatus.IN_PROGRESS, vm.uiState.first().status)
+        assertEquals(9, vm.uiState.first().maxGuesses)
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -2374,7 +2425,8 @@ class GameViewModelTest {
             starRatingDao = starRatingDao,
             dailyChallengeRepository = dailyChallengeRepository,
             achievementManager = mockk(relaxed = true),
-            activityProvider = mockk(relaxed = true)
+            activityProvider = mockk(relaxed = true),
+            inboxRepository = mockk(relaxed = true)
         )
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -2730,7 +2782,8 @@ class GameViewModelTest {
             starRatingDao = starRatingDao,
             dailyChallengeRepository = dailyChallengeRepository,
             achievementManager = mockk(relaxed = true),
-            activityProvider = mockk(relaxed = true)
+            activityProvider = mockk(relaxed = true),
+            inboxRepository = mockk(relaxed = true)
         )
     }
 
@@ -2889,7 +2942,8 @@ class GameViewModelTest {
             starRatingDao = starRatingDao,
             dailyChallengeRepository = dailyChallengeRepository,
             achievementManager = mockk(relaxed = true),
-            activityProvider = mockk(relaxed = true)
+            activityProvider = mockk(relaxed = true),
+            inboxRepository = mockk(relaxed = true)
         )
     }
 

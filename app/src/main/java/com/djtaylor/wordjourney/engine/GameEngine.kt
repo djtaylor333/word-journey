@@ -40,7 +40,8 @@ class GameEngine(
     val difficulty: Difficulty,
     private val targetWord: String,
     private val evaluateGuess: EvaluateGuessUseCase = EvaluateGuessUseCase(),
-    private val wordValidator: suspend (String, Int) -> Boolean = { _, _ -> true }
+    private val wordValidator: suspend (String, Int) -> Boolean = { _, _ -> true },
+    private val allowVariableWordLength: Boolean = false
 ) {
     /**
      * Effective word length for this game instance.
@@ -49,7 +50,9 @@ class GameEngine(
     val effectiveWordLength: Int = targetWord.length
 
     init {
-        if (difficulty == Difficulty.VIP) {
+        if (allowVariableWordLength) {
+            require(targetWord.isNotEmpty())
+        } else if (difficulty == Difficulty.VIP) {
             require(targetWord.length in 3..7) {
                 "VIP target word length must be 3-7, got ${targetWord.length}"
             }
@@ -241,7 +244,7 @@ class GameEngine(
         maxGuesses = savedMaxGuesses
         prefilledPositions = savedPrefilled
         letterStates = buildLetterMap(savedGuesses)
-        status = GameStatus.IN_PROGRESS
+        status = if (guesses.size >= maxGuesses) GameStatus.WAITING_FOR_LIFE else GameStatus.IN_PROGRESS
     }
 
     // ── Internals ────────────────────────────────────────────────────────────

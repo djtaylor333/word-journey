@@ -31,6 +31,17 @@ class InboxRepository @Inject constructor(
 
     suspend fun addItem(item: InboxItemEntity): Long = inboxDao.insert(item)
 
+    suspend fun addChemistryCompletionReward() = inboxDao.insertOnce(
+        InboxItemEntity(
+            id = -253101,
+            type = "chemistry_complete",
+            title = "Chemistry Complete!",
+            message = "Congratulations on completing all 118 elements!",
+            livesGranted = 25,
+            coinsGranted = 5000
+        )
+    )
+
     /**
      * Mark a single item as claimed.
      * Returns the claimed item, or null if not found.

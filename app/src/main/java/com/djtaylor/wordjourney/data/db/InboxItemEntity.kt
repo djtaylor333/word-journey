@@ -31,6 +31,9 @@ interface InboxDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: InboxItemEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertOnce(item: InboxItemEntity): Long
+
     @Query("SELECT * FROM inbox_items WHERE claimed = 0 ORDER BY createdAt DESC")
     suspend fun getUnclaimed(): List<InboxItemEntity>
 
@@ -52,6 +55,6 @@ interface InboxDao {
     @Query("SELECT * FROM inbox_items WHERE type = :type AND DATE(createdAt / 1000, 'unixepoch') = :dateStr LIMIT 1")
     suspend fun getByTypeAndDate(type: String, dateStr: String): InboxItemEntity?
 
-    @Query("DELETE FROM inbox_items WHERE claimed = 1 AND claimedAt < :beforeTs")
+    @Query("DELETE FROM inbox_items WHERE claimed = 1 AND claimedAt < :beforeTs AND type != 'chemistry_complete'")
     suspend fun deleteClaimed(beforeTs: Long)
 }

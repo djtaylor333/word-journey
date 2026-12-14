@@ -149,7 +149,12 @@ data class PlayerProgress(
     val chestResetMonthKey: String = "",        // YYYY-MM — month when opened chest list was last cleared
     // Streak Shield — spend gems to restore a broken daily challenge streak (missed exactly 1 day)
     val streakShieldUsedThisMonth: Int = 0,     // number of shields used this calendar month (resets monthly)
-    val streakShieldMonthKey: String = ""       // YYYY-MM — month when streakShieldUsedThisMonth was last reset
+    val streakShieldMonthKey: String = "",       // YYYY-MM — month when streakShieldUsedThisMonth was last reset
+    val dailyStreak7: Int = 0,
+    val dailyBestStreak7: Int = 0,
+    val dailyLastDate7: String = "",
+    val dailyWins7: Int = 0,
+    val chemistryLevel: Int = 1
 )
 
 // ── Seasonal level helpers ────────────────────────────────────────────────────
@@ -162,6 +167,7 @@ fun PlayerProgress.seasonalLevelFor(seasonKey: String): Int = when (seasonKey) {
     "halloween"    -> seasonalHalloweenLevel
     "thanksgiving" -> seasonalThanksgivingLevel
     "christmas"    -> seasonalChristmasLevel
+    "chemistry"    -> chemistryLevel
     else           -> 1
 }
 
@@ -173,6 +179,7 @@ fun PlayerProgress.withSeasonalLevelAdvanced(seasonKey: String, newLevel: Int): 
     "halloween"    -> copy(seasonalHalloweenLevel    = newLevel)
     "thanksgiving" -> copy(seasonalThanksgivingLevel = newLevel)
     "christmas"    -> copy(seasonalChristmasLevel    = newLevel)
+    "chemistry"    -> copy(chemistryLevel = newLevel)
     else           -> this
 }
 

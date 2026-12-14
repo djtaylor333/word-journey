@@ -10,9 +10,11 @@ import com.djtaylor.wordjourney.billing.ActivityProvider
 import com.djtaylor.wordjourney.data.db.StarRatingDao
 import com.djtaylor.wordjourney.data.db.StarRatingEntity
 import com.djtaylor.wordjourney.data.repository.DailyChallengeRepository
+import com.djtaylor.wordjourney.data.repository.InboxRepository
 import com.djtaylor.wordjourney.data.repository.PlayerRepository
 import com.djtaylor.wordjourney.data.repository.WordRepository
 import com.djtaylor.wordjourney.domain.model.Difficulty
+import com.djtaylor.wordjourney.domain.model.ChemistryElements
 import com.djtaylor.wordjourney.domain.model.GameStatus
 import com.djtaylor.wordjourney.domain.model.PlayerProgress
 import com.djtaylor.wordjourney.domain.model.SavedGameState
@@ -44,13 +46,16 @@ class GameViewModel @Inject constructor(
     private val starRatingDao: StarRatingDao,
     private val dailyChallengeRepository: DailyChallengeRepository,
     private val achievementManager: AchievementManager,
-    private val activityProvider: ActivityProvider
+    private val activityProvider: ActivityProvider,
+    private val inboxRepository: InboxRepository
 ) : ViewModel() {
 
     private val difficultyKey: String = checkNotNull(savedStateHandle["difficulty"])
     private val isDailyChallenge: Boolean = difficultyKey.startsWith("daily")
+    private val dailyWordLength: Int = difficultyKey.substringAfter("_").toIntOrNull() ?: 5
     private val isSeasonalLevel: Boolean = difficultyKey.startsWith("seasonal_")
     private val seasonalPackKey: String? = if (isSeasonalLevel) difficultyKey.removePrefix("seasonal_") else null
+    private val isChemistry = seasonalPackKey == "chemistry"
     private val difficulty: Difficulty = when {
         isDailyChallenge -> when (difficultyKey.substringAfter("_").toIntOrNull()) {
             4 -> Difficulty.EASY
@@ -215,14 +220,16 @@ class GameViewModel @Inject constructor(
         }
 
         // For VIP difficulty, word length varies by level
-        val effectiveWordLength = if (difficulty == Difficulty.VIP) {
+        val effectiveWordLength = if (isDailyChallenge) {
+            dailyWordLength
+        } else if (difficulty == Difficulty.VIP) {
             Difficulty.vipWordLengthForLevel(level)
         } else {
             difficulty.wordLength
         }
 
         val word = when {
-            isDailyChallenge -> dailyChallengeRepository.getDailyWord(difficulty.wordLength)
+            isDailyChallenge -> dailyChallengeRepository.getDailyWord(dailyWordLength)
             isSeasonalLevel  -> SeasonalWordPacks.getWord(seasonalPackKey!!, level)
             else             -> wordRepository.getWordForLevel(difficulty, level, effectiveWordLength)
         }
@@ -240,7 +247,8 @@ class GameViewModel @Inject constructor(
             difficulty = difficulty,
             targetWord = word,
             evaluateGuess = evaluateGuess,
-            wordValidator = { guess, len -> wordRepository.isValidWord(guess, len) }
+            wordValidator = { guess, len -> (isChemistry && ChemistryElements.contains(guess)) || wordRepository.isValidWord(guess, len) },
+            allowVariableWordLength = isDailyChallenge || isChemistry
         )
         _targetWordCache = word
 
@@ -248,7 +256,7 @@ class GameViewModel @Inject constructor(
         val defWordLength = if (difficulty == Difficulty.VIP) effectiveWordLength else null
         var defHint: String? = null
         var defUsed = false
-        var wordHasDefinition = false
+        var wordHasDefinition = isChemistry
         var grantedFreeDefinition = false
         if (!isDailyChallenge && !isSeasonalLevel) {
             val definition = wordRepository.getDefinition(difficulty, level, defWordLength)
@@ -280,7 +288,7 @@ class GameViewModel @Inject constructor(
                 definitionItems = playerProgress.definitionItems,
                 showLetterItems = playerProgress.showLetterItems,
                 isLoading = false,
-                wordLength = effectiveWordLength,
+                wordLength = word.length,
                 isReplay = isReplay,
                 isDailyChallenge = isDailyChallenge,
                 isVip = playerProgress.isVip,
@@ -307,7 +315,8 @@ class GameViewModel @Inject constructor(
             difficulty = difficulty,
             targetWord = saved.targetWord,
             evaluateGuess = evaluateGuess,
-            wordValidator = { guess, len -> wordRepository.isValidWord(guess, len) }
+            wordValidator = { guess, len -> (isChemistry && ChemistryElements.contains(guess)) || wordRepository.isValidWord(guess, len) },
+            allowVariableWordLength = isDailyChallenge || isChemistry
         )
         _targetWordCache = saved.targetWord
         val restoredPrefilled: Map<Int, Char> = saved.revealedLetters.entries
@@ -323,7 +332,7 @@ class GameViewModel @Inject constructor(
         val vipWordLenOverride = if (difficulty == Difficulty.VIP) savedWordLength else null
 
         // Fetch definition so the definition button works correctly after restore
-        var wordHasDefinition = false
+        var wordHasDefinition = isChemistry
         var defHint: String? = null
         var defUsed = false
         var grantedFreeDefinition = false
@@ -358,6 +367,7 @@ class GameViewModel @Inject constructor(
                 grantedFreeDefinition = grantedFreeDefinition
             )
         }
+        if (engine?.status == GameStatus.WAITING_FOR_LIFE) handleOutOfGuesses()
     }
 
     // ── Input handling — delegates to GameEngine ──────────────────────────────
@@ -424,6 +434,7 @@ class GameViewModel @Inject constructor(
             .joinToString("") { it.first.toString() } // reconstruct from last guess (all CORRECT)
         val definition = when {
             isDailyChallenge -> dailyChallengeRepository.getDefinitionForDailyWord(targetWord) ?: ""
+            isChemistry      -> ChemistryElements.symbol(targetWord) ?: ""
             isSeasonalLevel  -> ""
             else             -> wordRepository.getDefinition(difficulty, level, vipWordLen)
         }
@@ -477,7 +488,7 @@ class GameViewModel @Inject constructor(
 
             // Save daily challenge result
             dailyChallengeRepository.saveResult(
-                wordLength = difficulty.wordLength,
+                wordLength = dailyWordLength,
                 word = targetWord,
                 guessCount = guessCount,
                 won = true,
@@ -487,7 +498,7 @@ class GameViewModel @Inject constructor(
             // Update streak — consecutive days logic
             var p = playerProgress
             val today = dailyChallengeRepository.todayDateString()
-            val wordLen = difficulty.wordLength  // 4, 5, or 6
+            val wordLen = dailyWordLength
 
             // Helper: does lastDate immediately precede today?
             fun isYesterday(lastDate: String): Boolean {
@@ -519,6 +530,7 @@ class GameViewModel @Inject constructor(
             val newStreak4 = if (wordLen == 4) calcLen(p.dailyLastDate4, p.dailyStreak4) else p.dailyStreak4
             val newStreak5 = if (wordLen == 5) calcLen(p.dailyLastDate5, p.dailyStreak5) else p.dailyStreak5
             val newStreak6 = if (wordLen == 6) calcLen(p.dailyLastDate6, p.dailyStreak6) else p.dailyStreak6
+            val newStreak7 = if (wordLen == 7) calcLen(p.dailyLastDate7, p.dailyStreak7) else p.dailyStreak7
 
             p = p.copy(
                 coins = p.coins + coinsEarned,
@@ -541,6 +553,10 @@ class GameViewModel @Inject constructor(
                 dailyBestStreak6 = maxOf(p.dailyBestStreak6, newStreak6),
                 dailyLastDate6 = if (wordLen == 6) today else p.dailyLastDate6,
                 dailyWins6 = if (wordLen == 6) p.dailyWins6 + 1 else p.dailyWins6,
+                dailyStreak7 = newStreak7,
+                dailyBestStreak7 = maxOf(p.dailyBestStreak7, newStreak7),
+                dailyLastDate7 = if (wordLen == 7) today else p.dailyLastDate7,
+                dailyWins7 = if (wordLen == 7) p.dailyWins7 + 1 else p.dailyWins7,
                 totalDailyChallengesPlayed = p.totalDailyChallengesPlayed + 1,
                 totalStarsEarned = p.totalStarsEarned + stars
             )
@@ -593,7 +609,7 @@ class GameViewModel @Inject constructor(
                     streakRewardMessage = finalStreakMsg
                 )
             }
-            playerRepository.clearInProgressGame("daily")
+            playerRepository.clearInProgressGame(difficultyKey)
         } else {
             val remaining = e.remainingGuesses
             val coinsEarned = 100L + (remaining * 10L)
@@ -623,7 +639,10 @@ class GameViewModel @Inject constructor(
             // Seasonal pack milestone check (every 10 levels ⟹ items; 100 levels ⟹ big reward)
             // VIP subscribers receive 2× all milestone rewards.
             var seasonalMilestoneMsg: String? = null
-            if (isSeasonalLevel && seasonalPackKey != null) {
+            if (isChemistry && level == ChemistryElements.size) {
+                seasonalMilestoneMsg = "Chemistry complete! 25 lives and 5,000 coins are in your inbox."
+            }
+            if (isSeasonalLevel && !isChemistry && seasonalPackKey != null) {
                 val completedLevels = level          // level just won
                 val milestoneTier = completedLevels / 10
                 val currentMilestone = p.seasonalMilestoneFor(seasonalPackKey)
@@ -753,17 +772,12 @@ class GameViewModel @Inject constructor(
         val e = engine ?: return
 
         if (isDailyChallenge) {
-            // If the player has 3+ available stars, offer to trade them for an extra guess
-            if (playerProgress.availableStars() >= 3) {
-                _uiState.update { it.copy(
-                    status = GameStatus.WAITING_FOR_LIFE,
-                    showDailyStarOfferDialog = true,
-                    dailyAvailableStars = playerProgress.availableStars()
-                )}
-            } else {
-                // Not enough stars — commit the loss immediately
-                commitDailyLoss()
-            }
+            _uiState.update { it.copy(
+                status = GameStatus.WAITING_FOR_LIFE,
+                showDailyStarOfferDialog = true,
+                dailyAvailableStars = playerProgress.availableStars()
+            )}
+            persistCurrentState()
         } else {
             val progress = playerProgress
             if (progress.lives > 0) {
@@ -789,18 +803,19 @@ class GameViewModel @Inject constructor(
         val e = engine ?: return
         viewModelScope.launch {
             dailyChallengeRepository.saveResult(
-                wordLength = difficulty.wordLength,
+                wordLength = dailyWordLength,
                 word = _targetWordCache,
                 guessCount = e.guesses.size,
                 won = false,
                 stars = 0
             )
-            val wordLen = difficulty.wordLength
+            val wordLen = dailyWordLength
             val p = playerProgress.copy(
                 dailyChallengeStreak = 0,
                 dailyStreak4 = if (wordLen == 4) 0 else playerProgress.dailyStreak4,
                 dailyStreak5 = if (wordLen == 5) 0 else playerProgress.dailyStreak5,
                 dailyStreak6 = if (wordLen == 6) 0 else playerProgress.dailyStreak6,
+                dailyStreak7 = if (wordLen == 7) 0 else playerProgress.dailyStreak7,
                 totalGuesses = playerProgress.totalGuesses + e.guesses.size,
                 totalDailyChallengesPlayed = playerProgress.totalDailyChallengesPlayed + 1
             )
@@ -859,13 +874,14 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch { playerRepository.saveProgress(updated) }
 
         val e = engine ?: return
-        e.addBonusGuesses(difficulty.bonusAttemptsPerLife)
+        e.addBonusGuesses(1)
         syncEngineToUiState()
 
         _uiState.update { s ->
             s.copy(
                 showNeedMoreGuessesDialog = false,
                 showNoLivesDialog = false,
+                showDailyStarOfferDialog = false,
                 lives = updated.lives
             )
         }
@@ -1115,6 +1131,8 @@ class GameViewModel @Inject constructor(
         return Pair(difficultyKey, _uiState.value.level + 1)
     }
 
+    fun isChemistryFinalLevel(): Boolean = isChemistry && _uiState.value.level >= ChemistryElements.size
+
     /**
      * [DEV] Skips the current level without spending lives, earning rewards, or
      * consuming bonuses. Advances level progress identically to a win, but
@@ -1226,7 +1244,8 @@ class GameViewModel @Inject constructor(
             val vipWordLen = if (difficulty == Difficulty.VIP) {
                 Difficulty.vipWordLengthForLevel(_uiState.value.level)
             } else null
-            val definition = wordRepository.getDefinition(difficulty, _uiState.value.level, vipWordLen)
+            val definition = if (isChemistry) ChemistryElements.symbol(_targetWordCache).orEmpty()
+                else wordRepository.getDefinition(difficulty, _uiState.value.level, vipWordLen)
             val hint = definition.ifBlank { "No definition available" }
 
             if (progress.definitionItems > 0) {
@@ -1357,6 +1376,9 @@ class GameViewModel @Inject constructor(
             }
         }
 
+        if (isChemistry && completedLevel == ChemistryElements.size) {
+            inboxRepository.addChemistryCompletionReward()
+        }
         playerProgress = p
         playerRepository.saveProgress(p)
         return Triple(p, bonusLife, areaComplete)

@@ -48,6 +48,7 @@ fun WinDialog(
     bonusLifeEarned: Boolean,
     starsEarned: Int = 0,
     isDailyChallenge: Boolean = false,
+    showNextLevel: Boolean = true,
     bonusMessage: String? = null,
     onNextLevel: () -> Unit,
     onMainMenu: () -> Unit
@@ -206,10 +207,11 @@ fun WinDialog(
                     // The word
                     Text(
                         word,
-                        fontSize = 32.sp,
+                        fontSize = if (word.length > 9) 20.sp else 32.sp,
                         fontWeight = FontWeight.Bold,
                         color = TileCorrect,
-                        letterSpacing = 6.sp
+                        letterSpacing = if (word.length > 9) 0.sp else 6.sp,
+                        textAlign = TextAlign.Center
                     )
 
                     // Definition — only shown when a definition is available
@@ -307,7 +309,7 @@ fun WinDialog(
                     Spacer(Modifier.height(4.dp))
 
                     // Buttons
-                    if (!isDailyChallenge) {
+                    if (!isDailyChallenge && showNextLevel) {
                         Button(
                             onClick = onNextLevel,
                             modifier = Modifier.fillMaxWidth(),

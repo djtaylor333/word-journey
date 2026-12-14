@@ -72,6 +72,7 @@ class LevelSelectViewModel @Inject constructor(
         "halloween"    -> "Halloween Journey 🎃"
         "thanksgiving" -> "Thanksgiving Journey 🦃"
         "christmas"    -> "Christmas Journey 🎄"
+        "chemistry"    -> "Chemistry Journey ⚗️"
         else           -> "${difficulty.displayName} Journey"
     }
 

@@ -2,7 +2,9 @@ package com.djtaylor.wordjourney.ui.settings
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,6 +47,8 @@ import com.djtaylor.wordjourney.domain.model.ThemeCategory
 import com.djtaylor.wordjourney.domain.model.ThemeRegistry
 import java.time.LocalDate
 import com.djtaylor.wordjourney.ui.theme.*
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +60,9 @@ fun SettingsScreen(
     val context = LocalContext.current
     val activity = context as Activity
     var showAboutDialog by remember { mutableStateOf(false) }
+    var updateCheckStatus by remember { mutableStateOf("") }
+    var updateAvailable by remember { mutableStateOf(false) }
+    var checkingForUpdates by remember { mutableStateOf(false) }
     val theme = LocalGameTheme.current
     // Tap counter for version easter egg: 10 taps → dev mode on, then 3 taps → dev mode off
     var versionTapCount by remember { mutableIntStateOf(0) }
@@ -732,6 +739,32 @@ fun SettingsScreen(
                             }
                             .padding(vertical = 4.dp)
                     )
+                    OutlinedButton(
+                        enabled = !checkingForUpdates,
+                        onClick = {
+                            checkingForUpdates = true
+                            updateAvailable = false
+                            updateCheckStatus = "Checking for updates..."
+                            AppUpdateManagerFactory.create(context).appUpdateInfo
+                                .addOnSuccessListener { info ->
+                                    checkingForUpdates = false
+                                    updateAvailable = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
+                                    updateCheckStatus = if (updateAvailable) "An update is available." else "No update is currently available."
+                                }
+                                .addOnFailureListener {
+                                    checkingForUpdates = false
+                                    updateCheckStatus = "Could not check for updates. Please try again."
+                                }
+                        }
+                    ) { Text("Check for updates") }
+                    if (updateCheckStatus.isNotEmpty()) Text(updateCheckStatus, style = MaterialTheme.typography.bodySmall)
+                    if (updateAvailable) {
+                        Button(onClick = {
+                            val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
+                            val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}"))
+                            try { context.startActivity(market) } catch (_: android.content.ActivityNotFoundException) { context.startActivity(web) }
+                        }) { Text("Update app") }
+                    }
                     HorizontalDivider()
                     Text(
                         "Inspired by Wordle",

@@ -171,6 +171,24 @@ fun DailyChallengeScreen(
                         }
                     )
 
+                    Spacer(Modifier.height(16.dp))
+
+                    ChallengeCard(
+                        wordLength = 7,
+                        emoji = "🏆",
+                        label = "7-Letter Challenge",
+                        description = "7 letters • 6 guesses",
+                        played = uiState.played7,
+                        result = uiState.todayResults.firstOrNull { it.wordLength == 7 },
+                        streak = uiState.streak7,
+                        pulseAlpha = pulseAlpha,
+                        accentColor = AccentRegular,
+                        onClick = {
+                            viewModel.playButtonClick()
+                            onNavigateToGame(7)
+                        }
+                    )
+
                     Spacer(Modifier.height(24.dp))
 
                     // ── Streak Reward Info ──

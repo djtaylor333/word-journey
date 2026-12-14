@@ -177,6 +177,7 @@ class DailyChallengeViewModelTest {
         assertTrue(vm.canPlay(4))
         assertTrue(vm.canPlay(5))
         assertTrue(vm.canPlay(6))
+        assertTrue(vm.canPlay(7))
     }
 
     @Test
@@ -193,7 +194,7 @@ class DailyChallengeViewModelTest {
     @Test
     fun `canPlay returns false for invalid word length`() = testWithVm { vm ->
         assertFalse(vm.canPlay(3))
-        assertFalse(vm.canPlay(7))
+        assertFalse(vm.canPlay(8))
     }
 
     // ══════════════════════════════════════════════════════════════════════════

@@ -1,9 +1,9 @@
 {
-    "versionName":  "2.52.2",
-    "versionCode":  89,
+    "versionName":  "2.53.1",
+    "versionCode":  90,
     "minSdk":  29,
     "targetSdk":  36,
     "compileSdk":  36,
-    "buildDate":  "2026-10-21",
-    "releaseNotes": "v2.52.2 - Timer Mode difficulty cards now keep the Play button aligned on lower-resolution devices"
+    "buildDate":  "2026-12-14",
+    "releaseNotes": "v2.53.1 - Chemistry pack, 7-letter daily challenge, extra-guess lives, streak protection, and update checks"
 }

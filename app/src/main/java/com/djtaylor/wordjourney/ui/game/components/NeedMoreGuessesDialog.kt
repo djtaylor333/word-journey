@@ -67,7 +67,7 @@ fun NeedMoreGuessesDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = HeartRed)
                 ) {
                     Text(
-                        "❤️ Use a Life (+${difficulty.bonusAttemptsPerLife} guesses)   [$currentLives remaining]",
+                        "❤️ Use a Life (+1 guess)   [$currentLives remaining]",
                         fontWeight = FontWeight.Bold
                     )
                 }

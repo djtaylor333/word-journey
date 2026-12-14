@@ -120,6 +120,20 @@ fun ThemedPacksScreen(
 
             Spacer(Modifier.height(4.dp))
 
+            Surface(
+                onClick = { onNavigateToLevelSelect("seasonal_chemistry") },
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, Color(0xFF14B8A6)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("⚗️ Chemistry", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("118 elements · 6 guesses · Complete for 25 lives and 5,000 coins")
+                    Text("${(playerProgress.seasonalLevelFor("chemistry") - 1).coerceIn(0, 118)} / 118 completed")
+                }
+            }
+
             seasonStatuses.forEach { status ->
                 val season = status.season
                 val seasonKey = season.name.lowercase()

@@ -80,6 +80,24 @@ class PlayerRepositoryTest {
     }
 
     @Test
+    fun `cloud restore retains the most recent per-length daily streaks`() = runTest {
+        progressFlow.value = PlayerProgress(dailyStreak4 = 3, dailyLastDate4 = "2026-03-02")
+        coEvery { cloudSave.loadSave() } returns PlayerProgress(
+            dailyStreak4 = 8, dailyLastDate4 = "2026-03-01",
+            dailyStreak5 = 5, dailyLastDate5 = "2026-03-03", dailyWins5 = 12,
+            dailyStreak6 = 6, dailyLastDate6 = "2026-03-03",
+            dailyStreak7 = 7, dailyLastDate7 = "2026-03-03", chemistryLevel = 42
+        )
+        val result = repository.syncFromCloud()!!
+        assertEquals(3, result.dailyStreak4)
+        assertEquals(5, result.dailyStreak5)
+        assertEquals(12, result.dailyWins5)
+        assertEquals(6, result.dailyStreak6)
+        assertEquals(7, result.dailyStreak7)
+        assertEquals(42, result.chemistryLevel)
+    }
+
+    @Test
     fun `merge takes max items from both sources`() = runTest {
         val local = PlayerProgress(addGuessItems = 2, removeLetterItems = 5)
         val cloud = PlayerProgress(addGuessItems = 4, removeLetterItems = 1)
