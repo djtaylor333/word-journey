@@ -218,6 +218,8 @@ class PlayerRepository @Inject constructor(
             seasonalThanksgivingLevel = maxOf(local.seasonalThanksgivingLevel, cloud.seasonalThanksgivingLevel),
             seasonalChristmasLevel    = maxOf(local.seasonalChristmasLevel, cloud.seasonalChristmasLevel),
             chemistryLevel            = maxOf(local.chemistryLevel, cloud.chemistryLevel),
+            biologyLevel              = maxOf(local.biologyLevel, cloud.biologyLevel),
+            physicsLevel              = maxOf(local.physicsLevel, cloud.physicsLevel),
             // Seasonal milestones
             seasonalMilestoneEaster       = maxOf(local.seasonalMilestoneEaster, cloud.seasonalMilestoneEaster),
             seasonalMilestoneValentines   = maxOf(local.seasonalMilestoneValentines, cloud.seasonalMilestoneValentines),

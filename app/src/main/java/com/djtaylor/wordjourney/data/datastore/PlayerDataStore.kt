@@ -132,6 +132,10 @@ class PlayerDataStore @Inject constructor(
         val KEY_GAME_STATE_DAILY_7             = stringPreferencesKey("game_state_daily_7")
         val KEY_GAME_STATE_CHEMISTRY           = stringPreferencesKey("game_state_chemistry")
         val KEY_CHEMISTRY_LEVEL                = intPreferencesKey("chemistry_level")
+        val KEY_GAME_STATE_BIOLOGY             = stringPreferencesKey("game_state_biology")
+        val KEY_GAME_STATE_PHYSICS             = stringPreferencesKey("game_state_physics")
+        val KEY_BIOLOGY_LEVEL                  = intPreferencesKey("biology_level")
+        val KEY_PHYSICS_LEVEL                  = intPreferencesKey("physics_level")
         // Seasonal level pack progress
         val KEY_SEASONAL_EASTER_LEVEL          = intPreferencesKey("seasonal_easter_level")
         val KEY_SEASONAL_VALENTINES_LEVEL      = intPreferencesKey("seasonal_valentines_level")
@@ -222,6 +226,8 @@ class PlayerDataStore @Inject constructor(
                 dailyLastDate7    = prefs[KEY_DAILY_LAST_DATE_7] ?: "",
                 dailyWins7        = prefs[KEY_DAILY_WINS_7] ?: 0,
                 chemistryLevel    = prefs[KEY_CHEMISTRY_LEVEL] ?: 1,
+                biologyLevel      = prefs[KEY_BIOLOGY_LEVEL] ?: 1,
+                physicsLevel      = prefs[KEY_PHYSICS_LEVEL] ?: 1,
                 totalCoinsEarned  = prefs[KEY_TOTAL_COINS_EARNED] ?: 0L,
                 totalLevelsCompleted = prefs[KEY_TOTAL_LEVELS_COMPLETED] ?: 0,
                 totalGuesses      = prefs[KEY_TOTAL_GUESSES] ?: 0,
@@ -343,6 +349,8 @@ class PlayerDataStore @Inject constructor(
             prefs[KEY_DAILY_LAST_DATE_7]        = progress.dailyLastDate7
             prefs[KEY_DAILY_WINS_7]             = progress.dailyWins7
             prefs[KEY_CHEMISTRY_LEVEL]          = progress.chemistryLevel
+            prefs[KEY_BIOLOGY_LEVEL]            = progress.biologyLevel
+            prefs[KEY_PHYSICS_LEVEL]            = progress.physicsLevel
             prefs[KEY_TOTAL_COINS_EARNED]       = progress.totalCoinsEarned
             prefs[KEY_TOTAL_LEVELS_COMPLETED]   = progress.totalLevelsCompleted
             prefs[KEY_TOTAL_GUESSES]            = progress.totalGuesses
@@ -435,6 +443,8 @@ class PlayerDataStore @Inject constructor(
         difficultyKey == "seasonal_thanksgiving"  -> KEY_GAME_STATE_SEASONAL_THANKSGIVING
         difficultyKey == "seasonal_christmas"     -> KEY_GAME_STATE_SEASONAL_CHRISTMAS
         difficultyKey == "seasonal_chemistry"     -> KEY_GAME_STATE_CHEMISTRY
+        difficultyKey == "seasonal_biology"       -> KEY_GAME_STATE_BIOLOGY
+        difficultyKey == "seasonal_physics"       -> KEY_GAME_STATE_PHYSICS
         difficultyKey == "vip"                     -> KEY_GAME_STATE_VIP
         else                                      -> KEY_GAME_STATE_HARD
     }

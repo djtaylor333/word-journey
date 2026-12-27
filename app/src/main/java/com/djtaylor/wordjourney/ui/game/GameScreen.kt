@@ -243,7 +243,7 @@ fun GameScreen(
             bonusLifeEarned = uiState.bonusLifeEarned,
             starsEarned = uiState.starsEarned,
             isDailyChallenge = uiState.isDailyChallenge,
-            showNextLevel = !viewModel.isChemistryFinalLevel(),
+            showNextLevel = !viewModel.isBonusPackFinalLevel(),
             bonusMessage = uiState.seasonalMilestoneMessage
                 ?: uiState.areaCompleteMessage
                 ?: uiState.streakRewardMessage,

@@ -1,9 +1,9 @@
 {
-    "versionName":  "2.53.1",
-    "versionCode":  90,
+    "versionName":  "2.54.1",
+    "versionCode":  91,
     "minSdk":  29,
     "targetSdk":  36,
     "compileSdk":  36,
-    "buildDate":  "2026-12-14",
-    "releaseNotes": "v2.53.1 - Chemistry pack, 7-letter daily challenge, extra-guess lives, streak protection, and update checks"
+    "buildDate":  "2026-12-28",
+    "releaseNotes": "v2.54.1 - Bonus Biology and Physics packs, themed dictionary guesses and definitions, Timer Mode scrolling, and daily streak fixes"
 }

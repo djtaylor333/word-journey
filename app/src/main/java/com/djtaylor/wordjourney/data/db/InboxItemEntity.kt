@@ -55,6 +55,6 @@ interface InboxDao {
     @Query("SELECT * FROM inbox_items WHERE type = :type AND DATE(createdAt / 1000, 'unixepoch') = :dateStr LIMIT 1")
     suspend fun getByTypeAndDate(type: String, dateStr: String): InboxItemEntity?
 
-    @Query("DELETE FROM inbox_items WHERE claimed = 1 AND claimedAt < :beforeTs AND type != 'chemistry_complete'")
+    @Query("DELETE FROM inbox_items WHERE claimed = 1 AND claimedAt < :beforeTs AND type NOT IN ('chemistry_complete', 'biology_complete', 'physics_complete')")
     suspend fun deleteClaimed(beforeTs: Long)
 }

@@ -154,7 +154,9 @@ data class PlayerProgress(
     val dailyBestStreak7: Int = 0,
     val dailyLastDate7: String = "",
     val dailyWins7: Int = 0,
-    val chemistryLevel: Int = 1
+    val chemistryLevel: Int = 1,
+    val biologyLevel: Int = 1,
+    val physicsLevel: Int = 1
 )
 
 // ── Seasonal level helpers ────────────────────────────────────────────────────
@@ -168,6 +170,8 @@ fun PlayerProgress.seasonalLevelFor(seasonKey: String): Int = when (seasonKey) {
     "thanksgiving" -> seasonalThanksgivingLevel
     "christmas"    -> seasonalChristmasLevel
     "chemistry"    -> chemistryLevel
+    "biology"      -> biologyLevel
+    "physics"      -> physicsLevel
     else           -> 1
 }
 
@@ -180,6 +184,8 @@ fun PlayerProgress.withSeasonalLevelAdvanced(seasonKey: String, newLevel: Int): 
     "thanksgiving" -> copy(seasonalThanksgivingLevel = newLevel)
     "christmas"    -> copy(seasonalChristmasLevel    = newLevel)
     "chemistry"    -> copy(chemistryLevel = newLevel)
+    "biology"      -> copy(biologyLevel = newLevel)
+    "physics"      -> copy(physicsLevel = newLevel)
     else           -> this
 }
 

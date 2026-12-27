@@ -59,13 +59,9 @@ class WordRepository @Inject constructor(
         return try {
             val json = context.assets.open("valid_words.json").bufferedReader().use { it.readText() }
             val root = JSONObject(json)
-            mapOf(
-                3 to parseWordSet(root, "3"),
-                4 to parseWordSet(root, "4"),
-                5 to parseWordSet(root, "5"),
-                6 to parseWordSet(root, "6"),
-                7 to parseWordSet(root, "7")
-            )
+            val longRoot = JSONObject(context.assets.open("valid_words_long.json").bufferedReader().use { it.readText() })
+            (3..7).associateWith { parseWordSet(root, it.toString()) } +
+                (8..13).associateWith { parseWordSet(longRoot, it.toString()) }
         } catch (e: Exception) {
             android.util.Log.e("WordRepository", "Failed to load valid_words.json", e)
             emptyMap()

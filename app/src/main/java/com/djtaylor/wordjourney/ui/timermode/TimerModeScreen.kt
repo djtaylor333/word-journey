@@ -5,6 +5,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -591,6 +593,7 @@ private fun ItemButton(emoji: String, label: String, count: Int, free: Boolean, 
 
 // ─────────────────────────────── TIMER GRID ──────────────────────────────────
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TimerGrid(
     guesses: List<List<Pair<Char, TileState>>>,
@@ -624,8 +627,16 @@ private fun TimerGrid(
         label = "shakeOffset"
     )
 
+    val scrollState = rememberScrollState()
+    val activeRowRequester = remember { BringIntoViewRequester() }
+    LaunchedEffect(guesses.size, maxGuesses, currentInput.size, wordStatus) {
+        if (guesses.isEmpty() && currentInput.isEmpty()) scrollState.scrollTo(0)
+        else if (wordStatus == GameStatus.IN_PROGRESS) activeRowRequester.bringIntoView()
+        else scrollState.animateScrollTo(scrollState.maxValue)
+    }
+
     Column(
-        modifier = modifier,
+        modifier = modifier.verticalScroll(scrollState),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -644,7 +655,9 @@ private fun TimerGrid(
             val freePositions = (0 until wordLength).filter { it !in prefilledPositions }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.graphicsLayer { translationX = shakeOffset }
+                modifier = Modifier
+                    .bringIntoViewRequester(activeRowRequester)
+                    .graphicsLayer { translationX = shakeOffset }
             ) {
                 repeat(wordLength) { col ->
                     val isPrefilled = col in prefilledPositions

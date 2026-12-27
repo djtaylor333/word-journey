@@ -29,8 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.djtaylor.wordjourney.domain.model.BonusPack
+import com.djtaylor.wordjourney.domain.model.BonusPacks
 import com.djtaylor.wordjourney.domain.model.Difficulty
 import com.djtaylor.wordjourney.domain.model.SeasonalThemeManager
+import com.djtaylor.wordjourney.domain.model.seasonalLevelFor
 import com.djtaylor.wordjourney.ui.theme.*
 import java.util.concurrent.TimeUnit
 
@@ -328,7 +331,25 @@ fun HomeScreen(
             )
 
             Spacer(Modifier.height(16.dp))
-            SectionHeader(emoji = "🎁", title = "Theme Level Packs")
+
+            // ── BONUS THEMED PACKS ──────────────────────────────────────────
+            SectionHeader(emoji = "🧪", title = "Bonus Themed Packs")
+            Spacer(Modifier.height(8.dp))
+
+            BonusPacks.all.forEach { pack ->
+                BonusPackCard(
+                    pack = pack,
+                    completed = (uiState.progress.seasonalLevelFor(pack.key) - 1).coerceIn(0, pack.size),
+                    onClick = {
+                        viewModel.playButtonClick()
+                        onNavigateToLevelSelect("seasonal_${pack.key}")
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+            }
+
+            Spacer(Modifier.height(6.dp))
+            SectionHeader(emoji = "🎁", title = "Limited-Time Themed Packs")
             Spacer(Modifier.height(8.dp))
 
             val seasonStatuses = remember { SeasonalThemeManager.getAllSeasonStatuses() }
@@ -482,7 +503,7 @@ fun HomeScreen(
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("🎁  Browse All Themed Packs", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Text("🎁  Browse All Limited-Time Packs", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             }
 
             Spacer(Modifier.height(16.dp))
@@ -628,7 +649,7 @@ private fun DailyChallengeCard(
                         maxLines = 1
                     )
                     Text(
-                        "3 new words every day · 4, 5, 6 letters",
+                        "4 new words every day · 4, 5, 6 & 7 letters",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         fontSize = 12.sp
@@ -719,6 +740,61 @@ private fun TimerModeCard(onClick: () -> Unit) {
                     "Go!",
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                     color = timerColor,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BonusPackCard(pack: BonusPack, completed: Int, onClick: () -> Unit) {
+    val packColor = when (pack.key) {
+        "biology" -> Color(0xFF22C55E)
+        "physics" -> Color(0xFF6366F1)
+        else -> Color(0xFF14B8A6)
+    }
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 6.dp,
+        tonalElevation = 2.dp,
+        border = BorderStroke(2.dp, packColor.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .background(Brush.horizontalGradient(listOf(packColor.copy(alpha = 0.1f), Color.Transparent)))
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(pack.emoji, fontSize = 30.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(pack.title, color = packColor, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "${pack.size} levels · Finish for ${BonusPacks.LIVES_REWARD} lives + 5,000 coins",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    fontSize = 11.sp
+                )
+                Text(
+                    "$completed / ${pack.size} completed",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = packColor,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Surface(shape = RoundedCornerShape(10.dp), color = packColor.copy(alpha = 0.2f)) {
+                Text(
+                    "Play",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    color = packColor,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1

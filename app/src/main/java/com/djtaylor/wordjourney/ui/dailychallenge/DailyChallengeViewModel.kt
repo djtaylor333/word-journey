@@ -7,6 +7,7 @@ import com.djtaylor.wordjourney.audio.WordJourneysAudioManager
 import com.djtaylor.wordjourney.data.db.DailyChallengeResultEntity
 import com.djtaylor.wordjourney.data.repository.DailyChallengeRepository
 import com.djtaylor.wordjourney.data.repository.PlayerRepository
+import com.djtaylor.wordjourney.domain.model.DailyDates
 import com.djtaylor.wordjourney.domain.model.PlayerProgress
 import com.djtaylor.wordjourney.domain.model.streakShieldCost
 import com.djtaylor.wordjourney.domain.usecase.LifeRegenUseCase
@@ -168,11 +169,17 @@ class DailyChallengeViewModel @Inject constructor(
                 progress.streakShieldUsedThisMonth
             } else 0
 
+            fun restoredDate(lastDate: String) = if (isMissedExactlyOneDay(lastDate, today)) yesterday else lastDate
+
             val updated = progress.copy(
                 diamonds = progress.diamonds - state.streakShieldCostGems,
                 // Move lastDate back to yesterday so the GameViewModel sees a consecutive day
                 dailyChallengeLastDate = yesterday,
                 dailyChallengeStreak = state.streakBeforeBreak,
+                dailyLastDate4 = restoredDate(progress.dailyLastDate4),
+                dailyLastDate5 = restoredDate(progress.dailyLastDate5),
+                dailyLastDate6 = restoredDate(progress.dailyLastDate6),
+                dailyLastDate7 = restoredDate(progress.dailyLastDate7),
                 streakShieldUsedThisMonth = shieldUsedThisMonth + 1,
                 streakShieldMonthKey = currentMonthKey
             )
@@ -195,16 +202,8 @@ class DailyChallengeViewModel @Inject constructor(
      * Returns true if [lastDate] is exactly 2 days before [today]
      * (meaning the player skipped exactly 1 day — yesterday).
      */
-    internal fun isMissedExactlyOneDay(lastDate: String, today: String): Boolean {
-        if (lastDate.isEmpty()) return false
-        return try {
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            val last = sdf.parse(lastDate) ?: return false
-            val t = sdf.parse(today) ?: return false
-            val diffDays = ((t.time - last.time) / (1000L * 60 * 60 * 24)).toInt()
-            diffDays == 2
-        } catch (_: Exception) { false }
-    }
+    internal fun isMissedExactlyOneDay(lastDate: String, today: String): Boolean =
+        DailyDates.daysBetween(lastDate, today) == 2L
 
     private fun yesterdayString(): String {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)

@@ -15,7 +15,7 @@ import javax.inject.Singleton
  * Manages Daily Challenge mode:
  * - Picks a deterministic daily word based on the date
  * - Words come from valid_words.json (NOT the level words in words.json)
- * - One challenge per word length (4, 5, 6) per day
+ * - One challenge per word length (4, 5, 6, 7) per day
  */
 @Singleton
 class DailyChallengeRepository @Inject constructor(
@@ -34,12 +34,14 @@ class DailyChallengeRepository @Inject constructor(
             val root = JSONObject(json)
             buildMap {
                 root.keys().forEach { key -> put(key, root.getString(key)) }
-                val levelJson = context.assets.open("words.json").bufferedReader().use { it.readText() }
-                val sevenLetterWords = JSONObject(levelJson).getJSONArray("7")
-                for (index in 0 until sevenLetterWords.length()) {
-                    val entry = sevenLetterWords.getJSONObject(index)
-                    val definition = entry.optString("definition")
-                    if (definition.isNotBlank()) put(entry.getString("word").uppercase(), definition)
+                val levelRoot = JSONObject(context.assets.open("words.json").bufferedReader().use { it.readText() })
+                for (length in levelRoot.keys()) {
+                    val entries = levelRoot.getJSONArray(length)
+                    for (index in 0 until entries.length()) {
+                        val entry = entries.getJSONObject(index)
+                        val definition = entry.optString("definition")
+                        if (definition.isNotBlank()) putIfAbsent(entry.getString("word").uppercase(), definition)
+                    }
                 }
             }
         } catch (e: Exception) {

@@ -13,13 +13,23 @@ object SeasonalWordPacks {
      * Falls back to wrapping if level > pack size.
      */
     fun getWord(seasonKey: String, level: Int): String {
-        if (seasonKey == "chemistry") return ChemistryElements.word(level)
+        BonusPacks.forKey(seasonKey)?.let { return it.word(level) }
         val pack = PACKS[seasonKey] ?: return "BLOOM"
         return pack[(level - 1) % pack.size]
     }
 
-    /** Number of levels in a given season pack (always 100). */
-    fun packSize(seasonKey: String): Int = if (seasonKey == "chemistry") ChemistryElements.size else PACKS[seasonKey]?.size ?: 100
+    fun packSize(seasonKey: String): Int = BonusPacks.forKey(seasonKey)?.size ?: PACKS[seasonKey]?.size ?: 100
+
+    /** Definitions for seasonal words that are missing from the bundled dictionaries. */
+    fun extraDefinition(word: String): String? = EXTRA_DEFINITIONS[word.uppercase()]
+
+    private val EXTRA_DEFINITIONS = mapOf(
+        "LEMAN" to "A sweetheart or lover",
+        "SIGIL" to "A symbol or seal believed to have special power",
+        "UMAMI" to "A savory, meaty taste found in foods like broth and mushrooms",
+        "FIGGY" to "Made with or tasting of figs, as in figgy pudding",
+        "GLITZ" to "Showy glamour or flashy sparkle"
+    )
 
     /** All season keys with available packs. */
     val availableSeasonKeys: Set<String> get() = PACKS.keys

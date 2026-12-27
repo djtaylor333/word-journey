@@ -2,6 +2,8 @@ package com.djtaylor.wordjourney.data.repository
 
 import com.djtaylor.wordjourney.data.db.InboxDao
 import com.djtaylor.wordjourney.data.db.InboxItemEntity
+import com.djtaylor.wordjourney.domain.model.BonusPack
+import com.djtaylor.wordjourney.domain.model.BonusPacks
 import com.djtaylor.wordjourney.domain.model.PlayerProgress
 import java.text.SimpleDateFormat
 import java.util.*
@@ -31,16 +33,21 @@ class InboxRepository @Inject constructor(
 
     suspend fun addItem(item: InboxItemEntity): Long = inboxDao.insert(item)
 
-    suspend fun addChemistryCompletionReward() = inboxDao.insertOnce(
+    suspend fun addBonusPackCompletionReward(pack: BonusPack) = inboxDao.insertOnce(
         InboxItemEntity(
-            id = -253101,
-            type = "chemistry_complete",
-            title = "Chemistry Complete!",
-            message = "Congratulations on completing all 118 elements!",
-            livesGranted = 25,
-            coinsGranted = 5000
+            id = BONUS_REWARD_IDS.getValue(pack.key),
+            type = "${pack.key}_complete",
+            title = "${pack.title} Complete!",
+            message = "Congratulations on completing all ${pack.size} ${pack.title} levels!",
+            livesGranted = BonusPacks.LIVES_REWARD,
+            coinsGranted = BonusPacks.COINS_REWARD
         )
     )
+
+    private companion object {
+        // Fixed IDs make each completion reward claimable only once; Chemistry keeps its 2.53.1 ID.
+        val BONUS_REWARD_IDS = mapOf("chemistry" to -253101, "biology" to -254101, "physics" to -254102)
+    }
 
     /**
      * Mark a single item as claimed.

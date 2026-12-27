@@ -11,6 +11,7 @@ import com.djtaylor.wordjourney.data.repository.InboxRepository
 import com.djtaylor.wordjourney.data.repository.PlayerRepository
 import com.djtaylor.wordjourney.data.repository.WordRepository
 import com.djtaylor.wordjourney.domain.model.Difficulty
+import com.djtaylor.wordjourney.domain.model.BonusPacks
 import com.djtaylor.wordjourney.domain.model.ChemistryElements
 import com.djtaylor.wordjourney.domain.model.GameStatus
 import com.djtaylor.wordjourney.domain.model.PlayerProgress
@@ -314,8 +315,56 @@ class GameViewModelTest {
         awaitInit(vm)
         assertEquals(GameStatus.WON, vm.uiState.first().status)
         assertEquals(ChemistryElements.symbol(word), vm.uiState.first().winDefinition)
-        coVerify(exactly = 1) { inbox.addChemistryCompletionReward() }
+        coVerify(exactly = 1) { inbox.addBonusPackCompletionReward(BonusPacks.CHEMISTRY) }
         coVerify { playerRepository.saveProgress(match { it.chemistryLevel == 119 }) }
+    }
+
+    @Test
+    fun `biology final win shows definition and sends completion reward`() = runTest {
+        val inbox = mockk<InboxRepository>(relaxed = true)
+        val vm = createViewModel(
+            difficulty = "seasonal_biology",
+            level = 200,
+            progress = PlayerProgress(lives = 5, biologyLevel = 200),
+            inbox = inbox
+        )
+        awaitInit(vm)
+        val word = BonusPacks.BIOLOGY.word(200)
+        assertTrue(vm.uiState.first().wordHasDefinition)
+        word.forEach(vm::onKeyPressed)
+        vm.onSubmit()
+        awaitInit(vm)
+        assertEquals(BonusPacks.BIOLOGY.hint(word), vm.uiState.first().winDefinition)
+        coVerify(exactly = 1) { inbox.addBonusPackCompletionReward(BonusPacks.BIOLOGY) }
+        coVerify { playerRepository.saveProgress(match { it.biologyLevel == 201 }) }
+    }
+
+    @Test
+    fun `themed levels accept dictionary guesses that are not pack words`() = runTest {
+        val vm = createViewModel(difficulty = "seasonal_physics", level = 1, progress = PlayerProgress(lives = 5))
+        awaitInit(vm)
+        val length = BonusPacks.PHYSICS.word(1).length
+        val guess = "Q".repeat(length)
+        guess.forEach(vm::onKeyPressed)
+        vm.onSubmit()
+        awaitInit(vm)
+        assertEquals(1, vm.uiState.first().guesses.size)
+        coVerify { wordRepository.isValidWord(guess, length) }
+    }
+
+    @Test
+    fun `limited-time themed levels use dictionary definitions for the define tool`() = runTest {
+        val vm = createViewModel(
+            difficulty = "seasonal_easter",
+            level = 1,
+            progress = PlayerProgress(lives = 5, definitionItems = 1)
+        )
+        every { dailyChallengeRepository.getDefinitionForDailyWord("BLOOM") } returns "A flower"
+        awaitInit(vm)
+        assertTrue(vm.uiState.first().wordHasDefinition)
+        vm.useDefinitionItem()
+        awaitInit(vm)
+        assertEquals("A flower", vm.uiState.first().definitionHint)
     }
 
     // ══════════════════════════════════════════════════════════════════════════

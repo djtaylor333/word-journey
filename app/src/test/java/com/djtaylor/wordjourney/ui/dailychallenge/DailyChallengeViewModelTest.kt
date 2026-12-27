@@ -5,6 +5,7 @@ import com.djtaylor.wordjourney.audio.WordJourneysAudioManager
 import com.djtaylor.wordjourney.data.db.DailyChallengeResultEntity
 import com.djtaylor.wordjourney.data.repository.DailyChallengeRepository
 import com.djtaylor.wordjourney.data.repository.PlayerRepository
+import com.djtaylor.wordjourney.domain.model.DailyDates
 import com.djtaylor.wordjourney.domain.model.PlayerProgress
 import com.djtaylor.wordjourney.domain.usecase.LifeRegenUseCase
 import io.mockk.*
@@ -400,5 +401,39 @@ class DailyChallengeViewModelTest {
     fun `isMissedExactlyOneDay returns false for empty lastDate`() {
         val vm = createViewModel()
         assertFalse(vm.isMissedExactlyOneDay("", "2025-01-15"))
+    }
+
+    @Test
+    fun `daily dates count calendar days across daylight saving changes`() {
+        assertEquals(1L, DailyDates.daysBetween("2026-03-08", "2026-03-09"))
+        assertEquals(1L, DailyDates.daysBetween("2026-11-01", "2026-11-02"))
+    }
+
+    @Test
+    fun `streak shield restores per-length streaks broken by the missed day`() {
+        val today = java.time.LocalDate.now()
+        val missed = today.minusDays(2).toString()
+        val older = today.minusDays(5).toString()
+        testWithVm(
+            progress = PlayerProgress(
+                diamonds = 10,
+                dailyChallengeStreak = 100,
+                dailyChallengeLastDate = missed,
+                dailyStreak4 = 100, dailyLastDate4 = missed,
+                dailyStreak7 = 12, dailyLastDate7 = missed,
+                dailyStreak5 = 40, dailyLastDate5 = older
+            ),
+            today = today.toString()
+        ) { vm ->
+            vm.activateStreakShield()
+            testDispatcher.scheduler.advanceUntilIdle()
+            val yesterday = today.minusDays(1).toString()
+            coVerify {
+                playerRepository.saveProgress(match {
+                    it.dailyLastDate4 == yesterday && it.dailyStreak4 == 100 &&
+                        it.dailyLastDate7 == yesterday && it.dailyLastDate5 == older
+                })
+            }
+        }
     }
 }
